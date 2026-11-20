@@ -64,6 +64,7 @@ class MenuActivity : BaseActivity() {
                                 Intent(this@MenuActivity, ProfileActivity::class.java)
                             )
                         },
+                        enabled = !dbBusy.value,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(stringResource(R.string.btn_profile))
@@ -76,6 +77,7 @@ class MenuActivity : BaseActivity() {
                                     Intent(this@MenuActivity, UsersActivity::class.java)
                                 )
                             },
+                            enabled = !dbBusy.value,
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(stringResource(R.string.btn_admin))
@@ -189,11 +191,9 @@ class MenuActivity : BaseActivity() {
         val userId = getSharedPreferences("session", MODE_PRIVATE)
             .getInt("userId", -1)
 
-        val database = DatabaseHandler(this)
-        val user = database.getUserById(userId)
-
-        isAdmin.value = user?.isAdmin == true
-
-        database.close()
+        runDatabaseTask(
+            query = { database -> database.getUserById(userId) },
+            onResult = { user -> isAdmin.value = user?.isAdmin == true }
+        )
     }
 }

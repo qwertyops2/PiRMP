@@ -41,6 +41,10 @@ class UsersActivity : BaseActivity() {
 
                     Spacer(modifier = Modifier.height(15.dp))
 
+                    if (dbBusy.value) {
+                        CircularProgressIndicator()
+                    }
+
                     LazyColumn(
                         modifier = Modifier
                             .weight(1f)
@@ -50,7 +54,7 @@ class UsersActivity : BaseActivity() {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable {
+                                    .clickable(enabled = !dbBusy.value) {
                                         val intent = Intent(
                                             this@UsersActivity,
                                             ProfileActivity::class.java
@@ -107,22 +111,23 @@ class UsersActivity : BaseActivity() {
         val userId = getSharedPreferences("session", MODE_PRIVATE)
             .getInt("userId", -1)
 
-        val database = DatabaseHandler(this)
-        val currentUser = database.getUserById(userId)
-
-        if (currentUser?.isAdmin == true) {
-            users = database.getAllUsers()
-
-            Log.i(
-                "UsersActivity",
-                "Загружено пользователей: ${users.size}"
-            )
-        }
-
-        database.close()
-
-        if (currentUser?.isAdmin != true) {
-            finish()
-        }
+        runDatabaseTask(
+            query = { database ->
+                val currentUser = database.getUserById(userId)
+                if (currentUser?.isAdmin == true) {
+                    database.getAllUsers()
+                } else {
+                    null
+                }
+            },
+            onResult = { result ->
+                if (result != null) {
+                    users = result
+                    Log.i("UsersActivity", "Загружено пользователей: ${users.size}")
+                } else {
+                    finish()
+                }
+            }
+        )
     }
 }

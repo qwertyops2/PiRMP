@@ -227,10 +227,6 @@ class RegistrationActivity : BaseActivity() {
                                 ).show()
 
                             } else {
-                                val database = DatabaseHandler(
-                                    this@RegistrationActivity
-                                )
-
                                 val user = User(
                                     name = name,
                                     login = login,
@@ -241,46 +237,49 @@ class RegistrationActivity : BaseActivity() {
                                     avatarIndex = avatarIndex
                                 )
 
-                                val userId = database.addUser(user)
-                                database.close()
+                                runDatabaseTask(
+                                    query = { database -> database.addUser(user) },
+                                    onResult = { userId ->
+                                        if (userId != -1L) {
+                                            getSharedPreferences(
+                                                "session",
+                                                MODE_PRIVATE
+                                            )
+                                                .edit()
+                                                .putInt("userId", userId.toInt())
+                                                .apply()
 
-                                if (userId != -1L) {
-                                    getSharedPreferences(
-                                        "session",
-                                        MODE_PRIVATE
-                                    )
-                                        .edit()
-                                        .putInt("userId", userId.toInt())
-                                        .apply()
+                                            Log.i(
+                                                "RegistrationActivity",
+                                                "Зарегистрирован пользователь с ID: $userId"
+                                            )
 
-                                    Log.i(
-                                        "RegistrationActivity",
-                                        "Зарегистрирован пользователь с ID: $userId"
-                                    )
+                                            Toast.makeText(
+                                                this@RegistrationActivity,
+                                                R.string.registration_success,
+                                                Toast.LENGTH_SHORT
+                                            ).show()
 
-                                    Toast.makeText(
-                                        this@RegistrationActivity,
-                                        R.string.registration_success,
-                                        Toast.LENGTH_SHORT
-                                    ).show()
+                                            val intent = Intent(
+                                                this@RegistrationActivity,
+                                                MenuActivity::class.java
+                                            )
 
-                                    val intent = Intent(
-                                        this@RegistrationActivity,
-                                        MenuActivity::class.java
-                                    )
+                                            startActivity(intent)
+                                            finish()
 
-                                    startActivity(intent)
-                                    finish()
-
-                                } else {
-                                    Toast.makeText(
-                                        this@RegistrationActivity,
-                                        R.string.registration_failed,
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                }
+                                        } else {
+                                            Toast.makeText(
+                                                this@RegistrationActivity,
+                                                R.string.registration_failed,
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    }
+                                )
                             }
                         },
+                        enabled = !dbBusy.value,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(stringResource(R.string.btn_registration))

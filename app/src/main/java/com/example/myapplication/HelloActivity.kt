@@ -79,39 +79,44 @@ class HelloActivity : BaseActivity() {
                     Button(
                         onClick = {
 
-                            val database = DatabaseHandler(this@HelloActivity)
+                            val enteredLogin = login
+                            val enteredPassword = password
 
-                            val user = if (login.isNotEmpty() && password.isNotEmpty()) {
-                                database.getUserByCredentials(login, password)
-                            } else {
-                                null
-                            }
+                            runDatabaseTask(
+                                query = { database ->
+                                    if (enteredLogin.isNotEmpty() && enteredPassword.isNotEmpty()) {
+                                        database.getUserByCredentials(enteredLogin, enteredPassword)
+                                    } else {
+                                        null
+                                    }
+                                },
+                                onResult = { user ->
+                                    if (user != null) {
 
-                            database.close()
+                                        getSharedPreferences("session", MODE_PRIVATE)
+                                            .edit()
+                                            .putInt("userId", user.id)
+                                            .apply()
 
-                            if (user != null) {
+                                        Log.i("HelloActivity", "Авторизован пользователь ID: ${user.id}")
 
-                                getSharedPreferences("session", MODE_PRIVATE)
-                                    .edit()
-                                    .putInt("userId", user.id)
-                                    .apply()
+                                        val intent = Intent(
+                                            this@HelloActivity,
+                                            MenuActivity::class.java
+                                        )
+                                        startActivity(intent)
 
-                                Log.i("HelloActivity", "Авторизован пользователь ID: ${user.id}")
-
-                                val intent = Intent(
-                                    this@HelloActivity,
-                                    MenuActivity::class.java
-                                )
-                                startActivity(intent)
-
-                            } else {
-                                Toast.makeText(
-                                    this@HelloActivity,
-                                    R.string.invalid_credentials,
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
+                                    } else {
+                                        Toast.makeText(
+                                            this@HelloActivity,
+                                            R.string.invalid_credentials,
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            )
                         },
+                        enabled = !dbBusy.value,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(text = stringResource(R.string.btn_login))
@@ -122,6 +127,7 @@ class HelloActivity : BaseActivity() {
                             val intent = Intent(this@HelloActivity, RegistrationActivity::class.java)
                             startActivity(intent)
                         },
+                        enabled = !dbBusy.value,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(text = stringResource(R.string.btn_registration))

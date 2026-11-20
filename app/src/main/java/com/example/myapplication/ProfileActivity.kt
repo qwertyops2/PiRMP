@@ -104,39 +104,46 @@ class ProfileActivity : BaseActivity() {
                         ) {
                             Button(
                                 onClick = {
-                                    val database = DatabaseHandler(
-                                        this@ProfileActivity
-                                    )
+                                    val viewerId = currentUserId
 
-                                    val currentUser = database.getUserById(
-                                        currentUserId
-                                    )
+                                    runDatabaseTask(
+                                        query = { database ->
+                                            val currentUser = database.getUserById(viewerId)
+                                            val success = currentUser?.isAdmin == true &&
+                                                    database.makeAdmin(user.id)
 
-                                    val success =
-                                        currentUser?.isAdmin == true &&
-                                                database.makeAdmin(user.id)
-
-                                    if (success) {
-                                        profileUser = database.getUserById(user.id)
-                                    }
-
-                                    database.close()
-
-                                    Toast.makeText(
-                                        this@ProfileActivity,
-                                        if (success) {
-                                            R.string.admin_assigned
-                                        } else {
-                                            R.string.admin_assign_error
+                                            val updatedUser = if (success) {
+                                                database.getUserById(user.id)
+                                            } else {
+                                                null
+                                            }
+                                            Pair(success, updatedUser)
                                         },
-                                        Toast.LENGTH_SHORT
-                                    ).show()
+                                        onResult = { (success, updatedUser) ->
+                                            if (success) {
+                                                profileUser = updatedUser
+                                            }
+
+                                            Toast.makeText(
+                                                this@ProfileActivity,
+                                                if (success) {
+                                                    R.string.admin_assigned
+                                                } else {
+                                                    R.string.admin_assign_error
+                                                },
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    )
                                 },
+                                enabled = !dbBusy.value,
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text(stringResource(R.string.make_admin))
                             }
                         }
+                    } else if (dbBusy.value) {
+                        CircularProgressIndicator()
                     } else {
                         Text(stringResource(R.string.user_not_found))
                     }
@@ -163,21 +170,28 @@ class ProfileActivity : BaseActivity() {
             currentUserId
         )
 
-        val database = DatabaseHandler(this)
+        val viewerId = currentUserId
 
-        val currentUser = database.getUserById(currentUserId)
+        runDatabaseTask(
+            query = { database ->
+                val currentUser = database.getUserById(viewerId)
+                val isAdmin = currentUser?.isAdmin == true
 
-        viewerIsAdmin = currentUser?.isAdmin == true
+                val user = if (
+                    currentUser != null &&
+                    (profileUserId == viewerId || isAdmin)
+                ) {
+                    database.getUserById(profileUserId)
+                } else {
+                    null
+                }
 
-        profileUser = if (
-            currentUser != null &&
-            (profileUserId == currentUserId || currentUser.isAdmin)
-        ) {
-            database.getUserById(profileUserId)
-        } else {
-            null
-        }
-
-        database.close()
+                Pair(isAdmin, user)
+            },
+            onResult = { (isAdmin, user) ->
+                viewerIsAdmin = isAdmin
+                profileUser = user
+            }
+        )
     }
 }
