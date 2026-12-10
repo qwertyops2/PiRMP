@@ -22,8 +22,9 @@ open class BaseActivity : ComponentActivity() {
         dbBusy.value = true
 
         val handler = object : Handler(Looper.getMainLooper()) {
-            @Suppress("UNCHECKED_CAST")
             override fun handleMessage(msg: Message) {
+                Log.i("ThreadTask", "Получение сообщения: ${Thread.currentThread().name}")
+
                 dbBusy.value = false
                 if (isFinishing || isDestroyed) return
 

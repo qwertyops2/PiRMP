@@ -3,6 +3,7 @@ package com.example.myapplication
 import android.content.Context
 import android.os.Handler
 import android.os.Message
+import android.util.Log
 
 class ThreadTask(
     private val context: Context,
@@ -11,6 +12,9 @@ class ThreadTask(
 ) {
     fun <T> doSomething(query: (DatabaseHandler) -> T) {
         Thread {
+
+            Log.i("ThreadTask", "Начало работы потока: ${Thread.currentThread().name}")
+
             val message = Message.obtain()
 
             try {
@@ -30,7 +34,9 @@ class ThreadTask(
                 message.obj = e
             }
 
+            Log.i("ThreadTask", "Отправка сообщения c: ${Thread.currentThread().name}")
             thrHandler.sendMessage(message)
+            Log.i("ThreadTask", "Завершение работы потока: ${Thread.currentThread().name}")
         }.start()
     }
 }
